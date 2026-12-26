@@ -80,24 +80,24 @@ export function HudOverlay() {
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
       {/* Top Minimal Observatory Header */}
-      <header className="flex items-start justify-between gap-2">
-        <div className="pointer-events-auto flex items-center gap-2">
+      <header className="flex items-center justify-between gap-2">
+        <div className="pointer-events-auto flex min-w-0 items-center gap-1.5">
           {viewMode === 'PLANET_FOCUS' ? (
             <button
               type="button"
               onClick={returnToSolarSystem}
-              className="flex items-center gap-1.5 rounded-full border border-slate-700/70 bg-[#05070d]/80 px-3 py-1.5 text-xs font-medium tracking-wide text-slate-200 backdrop-blur-md transition active:scale-95"
+              className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-700/70 bg-[#05070d]/80 px-2.5 py-1.5 text-xs font-medium tracking-wide text-slate-200 backdrop-blur-md transition active:scale-95"
             >
               <ArrowLeft className="h-3.5 w-3.5 text-slate-400" />
               <span>태양계</span>
             </button>
           ) : (
-            <div className="rounded-full border border-slate-800/80 bg-[#05070d]/70 px-3 py-1.5 backdrop-blur-md">
+            <div className="flex shrink-0 items-center whitespace-nowrap rounded-full border border-slate-800/80 bg-[#05070d]/70 px-3 py-1.5 backdrop-blur-md">
               <span className="font-mono text-[11px] font-semibold tracking-[0.22em] text-slate-200">
                 MTROPY
               </span>
-              <span className="mx-2 text-slate-700">|</span>
-              <span className="font-mono text-[10px] tracking-widest text-slate-400">
+              <span className="mx-2 hidden text-slate-700 sm:inline">|</span>
+              <span className="hidden font-mono text-[10px] tracking-widest text-slate-400 sm:inline">
                 SOLAR ARCHIVE
               </span>
             </div>
@@ -107,28 +107,28 @@ export function HudOverlay() {
             <button
               type="button"
               onClick={() => setPlanetSettingsOpen(true)}
-              className="flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-[#05070d]/78 px-3 py-1.5 backdrop-blur-md transition hover:border-[#d4af37]/50 active:scale-95"
+              className="flex min-w-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-700/80 bg-[#05070d]/78 px-2.5 py-1.5 backdrop-blur-md transition hover:border-[#d4af37]/50 active:scale-95"
               title="행성 이름 및 규격 설정"
             >
-              <span className="max-w-[110px] truncate text-xs font-semibold tracking-wide text-slate-100">
+              <span className="max-w-[96px] truncate text-xs font-semibold tracking-wide text-slate-100">
                 {getPlanetLabel(selectedPlanet)}
               </span>
               <span className="text-slate-700">·</span>
-              <span className="font-mono text-[11px] text-[#d4af37]">
+              <span className="shrink-0 font-mono text-[11px] text-[#d4af37]">
                 {activeFilledCount}/{selectedPlanet.polyhedronType}
               </span>
               {selectedPlanet.polyhedronType < 92 && (
-                <Sparkles className="h-3 w-3 text-[#d4af37]/80" />
+                <Sparkles className="h-3 w-3 shrink-0 text-[#d4af37]/80" />
               )}
             </button>
           )}
         </div>
 
         {/* Top-Right Controls: Orbit Speed (in Solar System) + Account Pill */}
-        <div className="pointer-events-auto flex items-center gap-1.5">
+        <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
           {viewMode === 'SOLAR_SYSTEM' && (
             <div
-              className="flex items-center rounded-full border border-slate-800/90 bg-[#05070d]/80 p-0.5 backdrop-blur-md"
+              className="flex shrink-0 items-center rounded-full border border-slate-800/90 bg-[#05070d]/80 p-0.5 backdrop-blur-md"
               role="group"
               aria-label="공전 속도 조절"
             >
@@ -140,7 +140,7 @@ export function HudOverlay() {
                     type="button"
                     onClick={() => setOrbitSpeedMode(mode)}
                     title={`공전 속도 ${label}`}
-                    className={`flex items-center gap-0.5 rounded-full px-2 py-1 font-mono text-[10px] transition ${
+                    className={`flex items-center gap-0.5 whitespace-nowrap rounded-full px-2 py-1 font-mono text-[10px] transition ${
                       active
                         ? 'bg-slate-800/95 text-[#f3dca2] ring-1 ring-[#d4af37]/45'
                         : 'text-slate-500 hover:text-slate-300'
@@ -165,26 +165,26 @@ export function HudOverlay() {
             type="button"
             onClick={() => setAuthModalOpen(true)}
             aria-label="계정 및 클라우드 동기화"
-            className="flex items-center gap-1.5 rounded-full border border-slate-800/90 bg-[#05070d]/80 px-2.5 py-1.5 text-xs text-slate-200 backdrop-blur-md transition hover:border-slate-700 active:scale-95"
+            className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-800/90 bg-[#05070d]/80 px-2.5 py-1.5 text-xs text-slate-200 backdrop-blur-md transition hover:border-slate-700 active:scale-95"
           >
             {authUser ? (
               <>
                 {syncStatus === 'syncing' ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#d4af37]" />
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#d4af37]" />
                 ) : (
                   <Cloud
-                    className={`h-3.5 w-3.5 ${
+                    className={`h-3.5 w-3.5 shrink-0 ${
                       syncStatus === 'error' ? 'text-rose-400' : 'text-emerald-400'
                     }`}
                   />
                 )}
-                <span className="max-w-[72px] truncate font-mono text-[11px] text-slate-200">
+                <span className="max-w-[64px] truncate font-mono text-[11px] text-slate-200">
                   {authUser.name ?? 'SYNCED'}
                 </span>
               </>
             ) : (
               <>
-                <User className="h-3.5 w-3.5 text-slate-400" />
+                <User className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                 <span className="text-[11px] text-slate-300">로그인</span>
               </>
             )}
