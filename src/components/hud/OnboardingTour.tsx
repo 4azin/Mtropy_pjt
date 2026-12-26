@@ -179,9 +179,6 @@ export function OnboardingTour() {
   if (!rect) {
     cardStyle = {
       width: cardWidth,
-      left: '50%',
-      top: '50%',
-      transform: 'translate(-50%, -50%)',
     };
   } else {
     const targetCenterX = rect.x + rect.width / 2;
@@ -265,17 +262,26 @@ export function OnboardingTour() {
             )}
           </svg>
 
-          {/* Floating Tooltip Card */}
-          <motion.div
-            key={currentStep.id}
-            initial={{ opacity: 0, y: placeBelow ? -8 : 8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.97 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
-            style={cardStyle}
-            onClick={(e) => e.stopPropagation()}
-            className="fixed z-10 rounded-2xl border border-[#d4af37]/50 bg-[#080d18]/96 p-4 shadow-[0_18px_42px_rgba(0,0,0,0.75)] backdrop-blur-md"
+          {/* Floating Tooltip Card (flex-centered for Step 1 so Framer Motion never overrides translate) */}
+          <div
+            className={
+              !rect
+                ? 'pointer-events-none fixed inset-0 z-10 flex items-center justify-center px-4'
+                : 'pointer-events-none fixed inset-0 z-10'
+            }
           >
+            <motion.div
+              key={currentStep.id}
+              initial={{ opacity: 0, y: placeBelow ? -8 : 8, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              style={cardStyle}
+              onClick={(e) => e.stopPropagation()}
+              className={`pointer-events-auto rounded-2xl border border-[#d4af37]/50 bg-[#080d18]/96 p-4 shadow-[0_18px_42px_rgba(0,0,0,0.75)] backdrop-blur-md ${
+                rect ? 'fixed' : 'relative'
+              }`}
+            >
             {/* Directional Caret */}
             {rect && caretLeft !== null && (
               <div
@@ -352,7 +358,8 @@ export function OnboardingTour() {
                 </button>
               </div>
             </div>
-          </motion.div>
+            </motion.div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>
