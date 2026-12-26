@@ -12,6 +12,7 @@ interface HexTileProps {
   highlightEmptyGold?: boolean;
   placementTargetMode?: boolean;
   disableDrag?: boolean;
+  forceUnranked?: boolean;
   onTap: (tileIndex: number) => void;
 }
 
@@ -31,6 +32,7 @@ export function HexTileVisual({
   placementTargetMode = false,
   isOverlay = false,
   isDetachedStage = false,
+  forceUnranked = false,
 }: {
   tileIndex: number;
   movie?: MovieTile;
@@ -42,8 +44,9 @@ export function HexTileVisual({
   placementTargetMode?: boolean;
   isOverlay?: boolean;
   isDetachedStage?: boolean;
+  forceUnranked?: boolean;
 }) {
-  const isRankedSlot = tileIndex >= 0 && tileIndex < TOP_RANK_LIMIT;
+  const isRankedSlot = !forceUnranked && tileIndex >= 0 && tileIndex < TOP_RANK_LIMIT;
   const rankLabel = isRankedSlot ? String(tileIndex + 1).padStart(2, '0') : null;
 
   let strokeColor = isRankedSlot ? 'rgba(212, 175, 55, 0.72)' : 'rgba(71, 85, 105, 0.65)';
@@ -181,12 +184,13 @@ export function HexTile({
   highlightEmptyGold = false,
   placementTargetMode = false,
   disableDrag = false,
+  forceUnranked = false,
   onTap,
 }: HexTileProps) {
-  const isRankedSlot = tileIndex < TOP_RANK_LIMIT;
+  const isRankedSlot = !forceUnranked && tileIndex >= 0 && tileIndex < TOP_RANK_LIMIT;
 
   const { setNodeRef: setDropRef, isOver } = useDroppable({
-    id: `slot-${tileIndex}`,
+    id: forceUnranked ? `archive-slot-${tileIndex}` : `slot-${tileIndex}`,
     data: { tileIndex },
     disabled: !isRankedSlot,
   });
@@ -197,9 +201,9 @@ export function HexTile({
     setNodeRef: setDragRef,
     isDragging,
   } = useDraggable({
-    id: `tile-${tileIndex}`,
+    id: forceUnranked ? `archive-tile-${tileIndex}` : `tile-${tileIndex}`,
     data: { tileIndex },
-    disabled: !movie || disableDrag || placementTargetMode,
+    disabled: !movie || disableDrag || placementTargetMode || forceUnranked,
   });
 
   const setCombinedRef = (node: HTMLButtonElement | null) => {
@@ -259,6 +263,7 @@ export function HexTile({
         isDropOver={isOver && !isDragging}
         highlightEmptyGold={highlightEmptyGold}
         placementTargetMode={placementTargetMode}
+        forceUnranked={forceUnranked}
       />
     </button>
   );

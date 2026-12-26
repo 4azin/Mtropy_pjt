@@ -111,8 +111,8 @@ begin
       (elem->>'tile_index')::int,
       coalesce((elem->>'is_pentagon')::boolean, ((elem->>'tile_index')::int < 12)),
       case
-        when (elem->>'tile_index')::int < 10 then ((elem->>'tile_index')::int + 1)
-        else null
+        when elem->>'rank' is null or elem->>'rank' = '' then null
+        else (elem->>'rank')::int
       end,
       (elem->>'tmdb_id')::int,
       elem->>'title',

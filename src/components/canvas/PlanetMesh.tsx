@@ -24,15 +24,21 @@ interface PlanetMeshProps {
 
 /**
  * Merges polygon border loops into two single LineSegments geometries:
- * - TOP 10 ranked slots (0..9) in champagne gold
- * - Unranked Archive slots (10..N-1) in muted slate
+ * - Ranked TOP 10 films (and open TOP 10 crown slots) in champagne gold
+ * - Unranked Archive films (including ones temporarily placed in 0..9 on a 12-face planet) in slate
  */
-function buildMergedBorders(tiles: GoldbergTile[]) {
+function buildMergedBorders(
+  tiles: GoldbergTile[],
+  movieTiles: Planet['tiles']
+) {
   const rankedPositions: number[] = [];
   const archivePositions: number[] = [];
 
   for (const tile of tiles) {
-    const target = tile.tileIndex < TOP_RANK_LIMIT ? rankedPositions : archivePositions;
+    const movie = movieTiles[tile.tileIndex];
+    const isGold =
+      tile.tileIndex < TOP_RANK_LIMIT && (!movie || movie.rank !== undefined);
+    const target = isGold ? rankedPositions : archivePositions;
     const pts = tile.borderPoints;
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i];
@@ -69,7 +75,10 @@ export function PlanetMesh({ planet, initialAngle }: PlanetMeshProps) {
     [planet.polyhedronType, planetRadius]
   );
 
-  const borders = useMemo(() => buildMergedBorders(tiles), [tiles]);
+  const borders = useMemo(
+    () => buildMergedBorders(tiles, planet.tiles),
+    [tiles, planet.tiles]
+  );
 
   // Keep inner core strictly inside the inscribed polygon centers so it never pokes through flat tiles
   const innerCoreRadius = useMemo(() => {
@@ -108,14 +117,19 @@ export function PlanetMesh({ planet, initialAngle }: PlanetMeshProps) {
     return buildPlanetTextureAtlas(planet.polyhedronType, planet.tiles, atlasSize);
   }, [planet.polyhedronType, planet.tiles, atlasSize]);
 
-  // Strict GPU disposal for base geometries, merged geometries, and CanvasTexture atlas
+  // Strict GPU disposal for base geometries, borders, merged geometries, and CanvasTexture atlas
   useEffect(() => {
     return () => {
       for (const t of tiles) t.geometry.dispose();
+    };
+  }, [tiles]);
+
+  useEffect(() => {
+    return () => {
       borders.pentGeo.dispose();
       borders.hexGeo.dispose();
     };
-  }, [tiles, borders]);
+  }, [borders]);
 
   useEffect(() => {
     return () => {

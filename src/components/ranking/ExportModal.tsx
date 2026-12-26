@@ -29,7 +29,9 @@ function ExportHexTile({
   tileIndex: number;
   hexWidth: number;
 }) {
-  const movie = planet.tiles[tileIndex];
+  const candidate = planet.tiles[tileIndex];
+  const movie =
+    candidate && candidate.rank === tileIndex + 1 ? candidate : undefined;
   const hexHeight = hexWidth * 1.1547;
   const rankLabel = String(tileIndex + 1).padStart(2, '0');
 
@@ -119,7 +121,10 @@ export function ExportModal() {
   const top3Titles = useMemo(() => {
     if (!planet) return [];
     return [0, 1, 2]
-      .map((i) => planet.tiles[i])
+      .map((i) => {
+        const t = planet.tiles[i];
+        return t && t.rank === i + 1 ? t : undefined;
+      })
       .filter((t): t is NonNullable<typeof t> => Boolean(t));
   }, [planet]);
 

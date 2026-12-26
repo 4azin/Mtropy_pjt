@@ -15,6 +15,7 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowLeftRight, Check, MoveUp, Share2, X } from 'lucide-react';
 import { getPlanetLabel, TOP_RANK_LIMIT, type MovieTile } from '../../types/cinema';
+import { isRankedTile } from '../../lib/rankingShift';
 import { useCineStore } from '../../store/useCineStore';
 import { Top10Triangle } from './Top10Triangle';
 import { AllGrid } from './AllGrid';
@@ -202,11 +203,11 @@ export function UnfoldOverlay() {
     setOverSlotIndex(null);
   };
 
-  const handleTileTap = (tileIndex: number) => {
+  const handleTop10TileTap = (tileIndex: number) => {
     if (performance.now() - lastDragEndAtRef.current < 160) return;
     if (!planet) return;
 
-    // In Placement Stage, tapping any #1..#10 slot also places the detached tile right there
+    // In Placement Stage, tapping any #1..#10 slot places the detached tile right there
     if (isPlacementActive) {
       if (tileIndex >= 0 && tileIndex < TOP_RANK_LIMIT) {
         navigator.vibrate?.(18);
@@ -215,28 +216,22 @@ export function UnfoldOverlay() {
       return;
     }
 
-    const tappedMovie = planet.tiles[tileIndex];
+    const candidate = planet.tiles[tileIndex];
+    const rankedMovie = candidate && isRankedTile(candidate) ? candidate : undefined;
 
-    // VIEW mode: tap filled -> detail modal, tap empty -> TMDB movie search for that slot
+    // VIEW mode: tap ranked tile -> detail modal, tap open TOP 10 slot -> TMDB search
     if (unfoldMode === 'VIEW') {
-      if (tappedMovie) {
-        setDetailTile(tappedMovie);
+      if (rankedMovie) {
+        setDetailTile(rankedMovie);
       } else {
         openMovieSearch(planet.id, tileIndex);
       }
       return;
     }
 
-    // EDIT mode (TOP 10 slots only): one-handed 2-tap reorder with domino shift
-    if (tileIndex >= TOP_RANK_LIMIT) {
-      if (tappedMovie) {
-        startPlacementFromExistingTile(planet.id, tileIndex);
-      }
-      return;
-    }
-
+    // EDIT mode: one-handed 2-tap reorder with domino shift
     if (swapSourceIndex === null) {
-      if (!tappedMovie) return;
+      if (!rankedMovie) return;
       navigator.vibrate?.(10);
       setSwapSourceIndex(tileIndex);
       return;
@@ -249,6 +244,25 @@ export function UnfoldOverlay() {
 
     navigator.vibrate?.(15);
     swapTiles(planet.id, swapSourceIndex, tileIndex);
+  };
+
+  const handleArchiveMovieTap = (tileIndex: number) => {
+    if (performance.now() - lastDragEndAtRef.current < 160) return;
+    if (!planet) return;
+    const movie = planet.tiles[tileIndex];
+    if (!movie) return;
+
+    if (unfoldMode === 'EDIT') {
+      startPlacementFromExistingTile(planet.id, tileIndex);
+    } else {
+      setDetailTile(movie);
+    }
+  };
+
+  const handleEmptyArchiveTap = () => {
+    if (performance.now() - lastDragEndAtRef.current < 160) return;
+    if (!planet || unfoldMode !== 'VIEW') return;
+    openMovieSearch(planet.id);
   };
 
   const selectedSourceTile =
@@ -435,7 +449,7 @@ export function UnfoldOverlay() {
                     mode="EDIT"
                     swapSourceIndex={pendingPlacement.sourceTileIndex ?? null}
                     placementTargetMode
-                    onTileTap={handleTileTap}
+                    onTileTap={handleTop10TileTap}
                   />
                 </div>
 
@@ -479,14 +493,16 @@ export function UnfoldOverlay() {
                       planet={planet}
                       mode={unfoldMode}
                       swapSourceIndex={swapSourceIndex}
-                      onTileTap={handleTileTap}
+                      onTileTap={handleTop10TileTap}
                     />
                   ) : (
                     <AllGrid
                       planet={planet}
                       mode={unfoldMode}
                       swapSourceIndex={swapSourceIndex}
-                      onTileTap={handleTileTap}
+                      onTop10TileTap={handleTop10TileTap}
+                      onArchiveMovieTap={handleArchiveMovieTap}
+                      onEmptyArchiveTap={handleEmptyArchiveTap}
                     />
                   )}
 

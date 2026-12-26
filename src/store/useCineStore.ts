@@ -15,6 +15,7 @@ import {
 import {
   demoteTileToArchive,
   findNextEmptyArchiveSlot,
+  isRankedTile,
   placeIntoTop10,
   reorderWithinTop10,
 } from '../lib/rankingShift';
@@ -446,7 +447,7 @@ export const useCineStore = create<CineStoreState>((set, get) => {
               planetId,
               fromType: target.polyhedronType,
               toType: nextTier,
-              reason: 'ARCHIVE_FULL',
+              reason: 'ALL_FILLED',
               pendingArchiveMovie: movie,
             },
           });
@@ -454,7 +455,7 @@ export const useCineStore = create<CineStoreState>((set, get) => {
           set({
             movieSearchRequest: null,
             toastMessage:
-              '일반 기록 칸이 가득 찼습니다. TOP 10에 넣거나 기존 타일을 정리해 주세요.',
+              '행성의 92칸이 모두 가득 찼습니다. 기존 타일을 정리하거나 새 행성을 만들어 주세요.',
           });
         }
         return;
@@ -509,7 +510,7 @@ export const useCineStore = create<CineStoreState>((set, get) => {
       if (!target) return;
 
       const isTop10 = tileIndex < TOP_RANK_LIMIT;
-      const newTile: MovieTile = {
+      const draftTile: MovieTile = {
         id: `${planetId}-tile-${tileIndex}-${Date.now()}`,
         planetId,
         tileIndex,
@@ -525,7 +526,41 @@ export const useCineStore = create<CineStoreState>((set, get) => {
       };
 
       const prevPlanets = state.planets;
-      const nextTiles = { ...target.tiles, [tileIndex]: newTile };
+      let nextTiles: Record<number, MovieTile>;
+
+      if (isTop10) {
+        // Safely relocate any unranked film temporarily occupying `tileIndex` on a 12-face planet
+        const placed = placeIntoTop10(
+          target.tiles,
+          target.polyhedronType,
+          draftTile,
+          tileIndex
+        );
+        if (placed.blockedFull) {
+          const nextTier = getNextPolyhedronTier(target.polyhedronType);
+          if (nextTier) {
+            set({
+              movieSearchRequest: null,
+              evolutionPrompt: {
+                planetId,
+                fromType: target.polyhedronType,
+                toType: nextTier,
+                reason: 'ALL_FILLED',
+              },
+            });
+          } else {
+            set({
+              movieSearchRequest: null,
+              toastMessage: '행성의 92칸이 모두 차 있어 더 이상 추가할 수 없습니다.',
+            });
+          }
+          return;
+        }
+        nextTiles = placed.nextTiles;
+      } else {
+        nextTiles = { ...target.tiles, [tileIndex]: draftTile };
+      }
+
       const updatedTarget: Planet = { ...target, tiles: nextTiles };
       const nextPlanets = prevPlanets.map((p) =>
         p.id === planetId ? updatedTarget : p
@@ -533,19 +568,20 @@ export const useCineStore = create<CineStoreState>((set, get) => {
       saveStoredPlanets(nextPlanets);
 
       const maybePrompt = buildAllFilledPrompt(updatedTarget);
+      const savedTile = nextTiles[tileIndex] ?? draftTile;
 
       set((prev) => ({
         planets: nextPlanets,
         movieSearchRequest: null,
-        previewTile: prev.viewMode === 'PLANET_FOCUS' ? newTile : prev.previewTile,
+        previewTile: prev.viewMode === 'PLANET_FOCUS' ? savedTile : prev.previewTile,
         tileFocusRequest:
           prev.viewMode === 'PLANET_FOCUS'
             ? { planetId, tileIndex, seq: ++focusSeq }
             : prev.tileFocusRequest,
         evolutionPrompt: maybePrompt,
         toastMessage: isTop10
-          ? `TOP 10 #${tileIndex + 1}위에 '${newTile.title}' 등록됨`
-          : `'${newTile.title}' 일반 기록에 저장됨`,
+          ? `TOP 10 #${tileIndex + 1}위에 '${savedTile.title}' 등록됨`
+          : `'${savedTile.title}' 일반 기록에 저장됨`,
       }));
 
       syncPlanetTilesInBackground(planetId, nextTiles, prevPlanets);
@@ -821,9 +857,10 @@ export const useCineStore = create<CineStoreState>((set, get) => {
         const moving = planet.tiles[fromIndex];
         if (!moving) return planet;
 
-        if (fromIndex < TOP_RANK_LIMIT && toIndex < TOP_RANK_LIMIT) {
+        if (isRankedTile(moving) && toIndex < TOP_RANK_LIMIT) {
           const { nextTiles, shiftedCount } = reorderWithinTop10(
             planet.tiles,
+            planet.polyhedronType,
             fromIndex,
             toIndex
           );
@@ -835,7 +872,7 @@ export const useCineStore = create<CineStoreState>((set, get) => {
           return { ...planet, tiles: nextTiles };
         }
 
-        if (fromIndex >= TOP_RANK_LIMIT && toIndex < TOP_RANK_LIMIT) {
+        if (!isRankedTile(moving) && toIndex < TOP_RANK_LIMIT) {
           const res = placeIntoTop10(
             planet.tiles,
             planet.polyhedronType,

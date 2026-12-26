@@ -43,12 +43,19 @@ function normalizeStoredPlanets(raw: Planet[]): Planet[] {
       if (!Number.isInteger(idx) || idx < 0 || idx >= planet.polyhedronType || !tile) {
         continue;
       }
+      const validRank =
+        typeof tile.rank === 'number' &&
+        tile.rank >= 1 &&
+        tile.rank <= TOP_RANK_LIMIT &&
+        idx === tile.rank - 1
+          ? tile.rank
+          : undefined;
       normalizedTiles[idx] = {
         ...tile,
         planetId: planet.id,
         tileIndex: idx,
         isPentagon: idx < 12,
-        rank: idx < TOP_RANK_LIMIT ? idx + 1 : undefined,
+        rank: validRank,
       };
     }
     return {

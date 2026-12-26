@@ -56,12 +56,20 @@ function toValidPolyhedronType(val: number): PolyhedronType {
 
 export function dbTileToApp(row: DbMovieTileRow): MovieTile {
   const tileIndex = row.tile_index;
+  const validRank =
+    row.rank !== null &&
+    row.rank !== undefined &&
+    row.rank >= 1 &&
+    row.rank <= TOP_RANK_LIMIT &&
+    tileIndex === row.rank - 1
+      ? Number(row.rank)
+      : undefined;
   return {
     id: row.id,
     planetId: row.planet_id,
     tileIndex,
     isPentagon: tileIndex < 12,
-    rank: tileIndex < TOP_RANK_LIMIT ? tileIndex + 1 : undefined,
+    rank: validRank,
     tmdbId: row.tmdb_id,
     title: row.title,
     imageUrl: row.image_url,
@@ -102,7 +110,7 @@ export function appTilesToSyncPayload(
     .map((t) => ({
       tile_index: t.tileIndex,
       is_pentagon: t.tileIndex < 12,
-      rank: t.tileIndex < TOP_RANK_LIMIT ? t.tileIndex + 1 : null,
+      rank: t.rank !== undefined && t.tileIndex === t.rank - 1 ? t.rank : null,
       tmdb_id: t.tmdbId,
       title: t.title,
       image_url: t.imageUrl,

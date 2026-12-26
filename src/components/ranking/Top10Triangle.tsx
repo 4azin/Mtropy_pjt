@@ -25,7 +25,7 @@ export function Top10Triangle({
 }: Top10TriangleProps) {
   let top10Filled = 0;
   for (let i = 0; i < 10; i++) {
-    if (planet.tiles[i]) top10Filled++;
+    if (planet.tiles[i]?.rank === i + 1) top10Filled++;
   }
 
   return (
@@ -55,19 +55,24 @@ export function Top10Triangle({
                 : undefined
             }
           >
-            {row.map((tileIndex) => (
-              <HexTile
-                key={tileIndex}
-                tileIndex={tileIndex}
-                movie={planet.tiles[tileIndex]}
-                mode={mode}
-                isSelectedSource={swapSourceIndex === tileIndex}
-                hasActiveSource={swapSourceIndex !== null}
-                highlightEmptyGold
-                placementTargetMode={placementTargetMode}
-                onTap={onTileTap}
-              />
-            ))}
+            {row.map((tileIndex) => {
+              const candidate = planet.tiles[tileIndex];
+              const rankedMovie =
+                candidate && candidate.rank === tileIndex + 1 ? candidate : undefined;
+              return (
+                <HexTile
+                  key={tileIndex}
+                  tileIndex={tileIndex}
+                  movie={rankedMovie}
+                  mode={mode}
+                  isSelectedSource={swapSourceIndex === tileIndex}
+                  hasActiveSource={swapSourceIndex !== null}
+                  highlightEmptyGold
+                  placementTargetMode={placementTargetMode}
+                  onTap={onTileTap}
+                />
+              );
+            })}
           </div>
         ))}
       </div>
