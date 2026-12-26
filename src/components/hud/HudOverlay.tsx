@@ -5,6 +5,7 @@ import {
   Cloud,
   FastForward,
   Grid2x2,
+  HelpCircle,
   Loader2,
   Pause,
   PencilLine,
@@ -49,6 +50,7 @@ export function HudOverlay() {
   const setCreatePlanetModalOpen = useCineStore((s) => s.setCreatePlanetModalOpen);
   const setPlanetSettingsOpen = useCineStore((s) => s.setPlanetSettingsOpen);
   const setOrbitSpeedMode = useCineStore((s) => s.setOrbitSpeedMode);
+  const setOnboardingOpen = useCineStore((s) => s.setOnboardingOpen);
 
   const selectedPlanet = useMemo(
     () => planets.find((p) => p.id === selectedPlanetId) ?? null,
@@ -92,15 +94,26 @@ export function HudOverlay() {
               <span>태양계</span>
             </button>
           ) : (
-            <div className="flex shrink-0 items-center whitespace-nowrap rounded-full border border-slate-800/80 bg-[#05070d]/70 px-3 py-1.5 backdrop-blur-md">
-              <span className="font-mono text-[11px] font-semibold tracking-[0.22em] text-slate-200">
-                MTROPY
-              </span>
-              <span className="mx-2 hidden text-slate-700 sm:inline">|</span>
-              <span className="hidden font-mono text-[10px] tracking-widest text-slate-400 sm:inline">
-                SOLAR ARCHIVE
-              </span>
-            </div>
+            <>
+              <div className="flex shrink-0 items-center whitespace-nowrap rounded-full border border-slate-800/80 bg-[#05070d]/70 px-3 py-1.5 backdrop-blur-md">
+                <span className="font-mono text-[11px] font-semibold tracking-[0.22em] text-slate-200">
+                  MTROPY
+                </span>
+                <span className="mx-2 hidden text-slate-700 sm:inline">|</span>
+                <span className="hidden font-mono text-[10px] tracking-widest text-slate-400 sm:inline">
+                  SOLAR ARCHIVE
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOnboardingOpen(true)}
+                aria-label="사용 가이드 보기"
+                title="사용 가이드 보기"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-800/90 bg-[#05070d]/75 text-slate-400 backdrop-blur-md transition hover:border-[#d4af37]/50 hover:text-[#f3dca2] active:scale-95"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+              </button>
+            </>
           )}
 
           {viewMode === 'PLANET_FOCUS' && selectedPlanet && (
@@ -163,6 +176,7 @@ export function HudOverlay() {
 
           <button
             type="button"
+            data-tour="auth-btn"
             onClick={() => setAuthModalOpen(true)}
             aria-label="계정 및 클라우드 동기화"
             className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-800/90 bg-[#05070d]/80 px-2.5 py-1.5 text-xs text-slate-200 backdrop-blur-md transition hover:border-slate-700 active:scale-95"
@@ -358,6 +372,7 @@ export function HudOverlay() {
 
           <button
             type="button"
+            data-tour="record-btn"
             onClick={() => openMovieSearch(activePlanet?.id)}
             className="flex items-center gap-1.5 rounded-full border border-[#d4af37]/60 bg-[#d4af37]/15 px-4 py-2.5 text-xs font-semibold text-[#f3dca2] backdrop-blur-md transition hover:bg-[#d4af37]/25 active:scale-95"
           >
@@ -368,6 +383,7 @@ export function HudOverlay() {
 
         {/* Bottom Year Timeline Bar + [+ NEW] Planet Creator */}
         <nav
+          data-tour="timeline-bar"
           aria-label="연도 타임라인"
           className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-slate-800/90 bg-[#05070d]/85 p-1 backdrop-blur-md"
         >

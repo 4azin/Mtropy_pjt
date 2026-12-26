@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { SolarScene } from './components/canvas/SolarScene';
 import { HudOverlay } from './components/hud/HudOverlay';
 import { LongPressRing } from './components/hud/LongPressRing';
+import { OnboardingTour } from './components/hud/OnboardingTour';
 import { UnfoldOverlay } from './components/ranking/UnfoldOverlay';
 import { ExportModal } from './components/ranking/ExportModal';
 import { MovieSearchModal } from './components/modal/MovieSearchModal';
@@ -24,6 +25,7 @@ export function App() {
       <SolarScene />
       <HudOverlay />
       <LongPressRing />
+      <OnboardingTour />
       <UnfoldOverlay />
       <ExportModal />
       <MovieSearchModal />
