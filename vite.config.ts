@@ -11,13 +11,7 @@ export default defineConfig({
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'zustand'],
           'vendor-three': ['three', '@react-three/fiber', '@react-three/drei'],
-          'vendor-ui': [
-            'framer-motion',
-            '@dnd-kit/core',
-            '@dnd-kit/utilities',
-            'lucide-react',
-            'html-to-image',
-          ],
+          'vendor-ui': ['framer-motion', 'lucide-react'],
           'vendor-supabase': ['@supabase/supabase-js'],
         },
       },
