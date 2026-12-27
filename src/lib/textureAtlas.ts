@@ -31,7 +31,10 @@ function loadCorsImage(url: string): Promise<HTMLImageElement | null> {
     img.crossOrigin = 'anonymous';
     img.decoding = 'async';
     img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
+    img.onerror = () => {
+      decodedImageCache.delete(url);
+      resolve(null);
+    };
     img.src = url;
   });
 

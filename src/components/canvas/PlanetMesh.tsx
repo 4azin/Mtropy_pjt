@@ -387,7 +387,6 @@ export function PlanetMesh({ planet, initialAngle }: PlanetMeshProps) {
           }
         >
           <meshStandardMaterial
-            key={`atlas-${atlasSize}-${filledMerged.triToTileIndex.length}`}
             color="#ffffff"
             map={atlasHandle.texture}
             roughness={0.82}
