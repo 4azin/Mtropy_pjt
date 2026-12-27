@@ -245,6 +245,11 @@ function getDefaultCurrentPlanetId(planets: Planet[]): string | null {
   );
 }
 
+/**
+ * 12/32/42/92면체 용량을 방금 막 채웠을 때(N-1 → N)만 1회 안내 토스트 문구를 반환합니다.
+ * - 기존 영화의 순위 이동(N → N) 시에는 절대 호출/노출되지 않습니다.
+ * - 실제 진화 모달은 용량이 꽉 찬 상태에서 N+1번째 새 영화를 기록하려 할 때만 열립니다.
+ */
 function getJustCompletedHint(
   prevCount: number,
   nextCount: number,
@@ -257,6 +262,11 @@ function getJustCompletedHint(
 }
 
 export const useCineStore = create<CineStoreState>((set, get) => {
+  /**
+   * Optimistic UI 동기화 헬퍼:
+   * 로컬 상태와 localStorage는 즉시 반영하고, 로그인 상태라면 백그라운드로
+   * Supabase `sync_planet_tiles` 원자적 RPC를 호출합니다. 실패 시 이전 상태로 롤백합니다.
+   */
   const syncPlanetTilesInBackground = (
     planetId: string,
     nextTiles: Record<number, MovieTile>,
@@ -281,6 +291,11 @@ export const useCineStore = create<CineStoreState>((set, get) => {
       });
   };
 
+  /**
+   * Supabase 인증 세션 변경 처리 & 최초 로그인 게스트 데이터 이관:
+   * - `syncedUserId`로 같은 유저의 중복 동기화(초기 getSession + onAuthStateChange 동시 발화)를 방지합니다.
+   * - 클라우드 병합 후 행성 ID가 로컬 ID → DB UUID로 바뀌므로 (year + name) 기준으로 선택 행성을 재매칭합니다.
+   */
   const handleUserSession = async (user: User | null) => {
     const summary = mapAuthUser(user);
     if (!summary) {
@@ -361,6 +376,9 @@ export const useCineStore = create<CineStoreState>((set, get) => {
     detonatingPlanet: null,
     orbitSpeedMode: '1X',
 
+    // ──────────────────────────────────────────────────────────────
+    // 1. 3D 카메라 / 뷰 전환 액션 (SOLAR_SYSTEM ↔ PLANET_FOCUS ↔ UNFOLD_2D)
+    // ──────────────────────────────────────────────────────────────
     focusPlanet: (planetId) =>
       set({
         selectedPlanetId: planetId,
@@ -424,6 +442,9 @@ export const useCineStore = create<CineStoreState>((set, get) => {
     setPreviewTile: (tile) => set({ previewTile: tile }),
     setToast: (message) => set({ toastMessage: message }),
 
+    // ──────────────────────────────────────────────────────────────
+    // 2. 영화 기록 · 수정 · 삭제 & TOP 10 배치 스테이지 액션
+    // ──────────────────────────────────────────────────────────────
     openMovieSearch: (planetId, targetSlotIndex) => {
       const state = get();
       const resolvedPlanetId =
@@ -870,6 +891,9 @@ export const useCineStore = create<CineStoreState>((set, get) => {
       syncPlanetTilesInBackground(planetId, nextTiles, prevPlanets);
     },
 
+    // ──────────────────────────────────────────────────────────────
+    // 3. 2D 순위판 상태 & 한 손/드래그 순위 이동 액션
+    // ──────────────────────────────────────────────────────────────
     setRankingLayout: (layout) =>
       set({
         rankingLayout: layout,
@@ -955,6 +979,9 @@ export const useCineStore = create<CineStoreState>((set, get) => {
       syncPlanetTilesInBackground(planetId, updatedTargetTiles, prevPlanets);
     },
 
+    // ──────────────────────────────────────────────────────────────
+    // 4. 인증(Google / 이메일·비밀번호) · 행성 생성/설정/진화/폭파 액션
+    // ──────────────────────────────────────────────────────────────
     initializeAuth: () => {
       if (!supabase) {
         set({ authReady: true });

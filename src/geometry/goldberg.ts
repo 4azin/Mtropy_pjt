@@ -19,7 +19,8 @@ interface TriMesh {
 const PHI = (1 + Math.sqrt(5)) / 2;
 
 /**
- * Ensures triangle (a, b, c) has outward-facing CCW winding on the unit sphere.
+ * 삼각형 (a, b, c)의 법선이 단위 구 바깥쪽(CCW)을 향하도록 정점 순서를 보정합니다.
+ * 뒷면 컬링(backface culling)으로 타일이 보이지 않는 버그를 원천 차단합니다.
  */
 function orientOutward(
   verts: THREE.Vector3[],
@@ -38,7 +39,8 @@ function orientOutward(
 }
 
 /**
- * Creates a unit regular icosahedron rotated so vertex 0 sits strictly at the North Pole (0, 1, 0).
+ * 기본 단위 정이십면체를 생성한 뒤, 0번 꼭짓점이 정확히 북극 (0, 1, 0)에 오도록 회전합니다.
+ * 이를 통해 쌍대화 후 `tileIndex 0`(#1위 오각형)이 항상 행성 최상단 중앙에 고정됩니다.
  */
 function createBaseIcosahedron(): TriMesh {
   const raw: [number, number, number][] = [
@@ -91,10 +93,10 @@ function createBaseIcosahedron(): TriMesh {
 }
 
 /**
- * Pentakis Dodecahedron (32 vertices: 12 deg-5 + 20 deg-6; 60 faces).
- * 1) Insert normalized centroid for each of the 20 icosahedron triangles (3-way split).
- * 2) Edge Flip every original icosahedron edge (u, v) to connect the two adjacent face centroids (c1, c2).
- * Its dual is strictly the Truncated Icosahedron (12 pentagons + 20 hexagons = 32 tiles).
+ * 32면체용 오각십이면체(Pentakis Dodecahedron: 꼭짓점 32개 = 차수5 12개 + 차수6 20개, 면 60개) 구성:
+ * 1) 정이십면체 20개 삼각형의 정규화 무게중심을 정점으로 추가
+ * 2) 기존 정이십면체의 30개 변 (u, v)를 제거하고 인접 무게중심 (c1, c2)를 잇는 Edge Flip 수행
+ * 주의: Edge Flip 없이 단순 3분할만 쌍대화하면 십각형 12 + 삼각형 20이 되어 목표(오각형 12 + 육각형 20)와 달라집니다.
  */
 function buildPentakisDodecahedron(ico: TriMesh): TriMesh {
   const vertices = ico.vertices.map((v) => v.clone());
@@ -217,9 +219,10 @@ function buildBaseTriMesh(type: PolyhedronType): TriMesh {
 }
 
 /**
- * Generates a pure Three.js Goldberg polyhedron for 12 | 32 | 42 | 92 tiles.
- * - tileIndex 0..11: always 12 pentagons sorted North(+Y) -> South(-Y), then azimuth.
- * - tileIndex 12..N-1: hexagons sorted by the same deterministic order.
+ * 순수 Three.js 골드버그 다면체(12 | 32 | 42 | 92면체) 생성기:
+ * - `tileIndex 0..11`: 항상 12개 오각형 (북극 +Y → 남극 -Y, 방위각 순 결정론적 정렬)
+ * - `tileIndex 12..N-1`: 육각형 아카이브 타일 (동일 정렬 규칙)
+ * 규격 진화 시 `tileIndex`가 일관되게 유지되어 TOP 10(#0~#9)이 항상 상단 오각형 영역에 보존됩니다.
  */
 export function createGoldbergPolyhedron(
   type: PolyhedronType,

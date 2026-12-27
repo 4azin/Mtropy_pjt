@@ -11,10 +11,12 @@ import type { MovieTile, Planet, PolyhedronType } from '../types/cinema';
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** 로컬 게스트 행성 ID(`planet-2026-...`)와 Supabase DB UUID를 구분합니다. */
 export function isUuid(id: string): boolean {
   return UUID_REGEX.test(id);
 }
 
+/** 로그인 사용자의 모든 행성과 영화 타일을 한 번에 조회해 앱 모델로 매핑합니다. */
 export async function fetchUserPlanets(userId: string): Promise<Planet[]> {
   if (!supabase) throw new Error('SUPABASE_NOT_CONFIGURED');
 
@@ -56,7 +58,7 @@ export async function createCloudPlanet(
 
   const trimmedName = input.name?.trim() ?? '';
 
-  // Attempt insert with `name` column first; fallback gracefully if user hasn't run the ALTER migration yet
+  // `name` 컬럼이 아직 마이그레이션되지 않은 구 DB 환경에서도 행성 생성이 깨지지 않도록 폴백 처리합니다.
   let res = await supabase
     .from('planets')
     .insert({
@@ -162,8 +164,10 @@ export async function deleteCloudPlanet(
 }
 
 /**
- * Atomically syncs all tiles of a planet via `sync_planet_tiles` RPC so domino shifts
- * and TOP 10 reorders never trigger (planet_id, tile_index) unique constraint errors.
+ * 행성의 전체 타일을 `sync_planet_tiles` 단일 트랜잭션 RPC로 원자적 동기화합니다.
+ * - 도미노 순위 밀림처럼 여러 타일의 `tile_index`가 동시에 바뀔 때
+ *   `(planet_id, tile_index)` UNIQUE 제약 위반을 방지합니다.
+ * - RPC가 미배포된 환경(`PGRST202`)에서는 delete 후 insert로 안전하게 폴백합니다.
  */
 export async function syncCloudPlanetTiles(
   userId: string,
@@ -212,9 +216,10 @@ function hasRealUserFilms(planet: Planet): boolean {
 }
 
 /**
- * First-time sign-in migration & reconciliation:
- * - If cloud has 0 planets: migrates local planets (current year 12-face default + any real TMDB planets).
- * - If cloud already has planets: returns cloud planets + uploads any local-only real planets.
+ * 최초 로그인 시 로컬 게스트 데이터와 클라우드 데이터를 안전하게 병합합니다.
+ * - 샘플 이미지(`/samples/...`)는 클라우드로 이관하지 않고 사용자가 실제 기록한 TMDB 영화만 업로드합니다.
+ * - 클라우드가 비어 있으면 현재 연도 기본 행성(12면체) + 로컬 실제 기록 행성을 이관합니다.
+ * - 클라우드에 이미 행성이 있으면 클라우드 기준을 유지하되, 로컬에만 있는 실제 기록 행성만 추가 업로드합니다.
  */
 export async function syncLocalAndCloudOnSignIn(
   userId: string,

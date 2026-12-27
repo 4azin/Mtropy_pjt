@@ -3,8 +3,8 @@ import type { MovieTile, PolyhedronType } from '../types/cinema';
 import type { GoldbergTile } from '../geometry/goldberg';
 
 /**
- * Grid dimension per polyhedron tier so every tile gets a dedicated cell in the atlas:
- * 12 -> 4x4 (16), 32 -> 6x6 (36), 42 -> 7x7 (49), 92 -> 10x10 (100)
+ * 다면체 규격별 아틀라스 격자 크기(모든 타일이 고유 셀 1칸을 점유):
+ * 12면체 → 4×4(16), 32면체 → 6×6(36), 42면체 → 7×7(49), 92면체 → 10×10(100)
  */
 export function getAtlasGridSize(type: PolyhedronType): number {
   switch (type) {
@@ -19,7 +19,11 @@ export function getAtlasGridSize(type: PolyhedronType): number {
   }
 }
 
-// Shared decoded HTMLImageElement cache (CORS anonymous) so LOD upgrades redraw in <3ms
+/**
+ * CORS(`anonymous`) 디코딩 이미지 공유 캐시:
+ * - LOD 전환(512px ↔ 2048px) 시 네트워크 재요청 없이 <3ms 내 캔버스를 다시 그립니다.
+ * - 로딩 실패(`onerror`) 시 캐시에서 즉시 제거해 일시적 네트워크 끊김 후 자동 재시도를 허용합니다.
+ */
 const decodedImageCache = new Map<string, Promise<HTMLImageElement | null>>();
 
 function loadCorsImage(url: string): Promise<HTMLImageElement | null> {
@@ -47,8 +51,8 @@ function clamp(v: number, min: number, max: number): number {
 }
 
 /**
- * Draws a movie image into a square atlas cell using the exact cover + (x, y, zoom) crop
- * that matches 2D HexTile CSS `getCssCropStyle()`.
+ * 2D `HexTile` CSS 크롭(`getCssCropStyle`)과 1:1로 동일한 cover + (x, y, zoom) 영역을
+ * 아틀라스 정사각형 셀에 그려 3D 행성과 2D 타일의 크롭 결과를 일치시킵니다.
  */
 function drawCroppedCell(
   ctx: CanvasRenderingContext2D,
@@ -86,8 +90,8 @@ export interface PlanetAtlasHandle {
 }
 
 /**
- * Builds a single per-planet THREE.CanvasTexture atlas for all filled tiles at `atlasSize`
- * (e.g., 512 for distant SOLAR_SYSTEM LOD, 2048 for sharp PLANET_FOCUS).
+ * 행성의 모든 채워진 타일을 단일 `THREE.CanvasTexture` 아틀라스로 합성합니다.
+ * (원거리 태양계 512px / 포커스 2048px LOD 전환, 호출 측 언마운트 시 `dispose()` 필수)
  */
 export function buildPlanetTextureAtlas(
   polyhedronType: PolyhedronType,
@@ -158,8 +162,9 @@ export interface MergedTileGroup {
 }
 
 /**
- * Merges a list of GoldbergTiles into a single BufferGeometry (1 draw call)
- * with optional atlas cell UV remapping and an O(1) raycast triangle -> tileIndex lookup.
+ * 여러 `GoldbergTile`을 단일 `BufferGeometry`(1 Draw Call)로 병합하고,
+ * 아틀라스 셀 UV 재매핑(밉맵 번짐 방지 1.2% 패딩 포함)과 O(1) 레이캐스트용
+ * `faceIndex -> tileIndex` 테이블(`triToTileIndex`)을 함께 생성합니다.
  */
 export function buildMergedTilesGeometry(
   tiles: GoldbergTile[],

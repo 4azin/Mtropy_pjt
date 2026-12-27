@@ -8,9 +8,11 @@ import { getPlanetRadius, planetRegistry } from './planetRegistry';
 import type { PolyhedronType } from '../../types/cinema';
 
 const CAMERA_FOV_DEG = 44;
-const POLE_TILT_RAD = 0.025; // ~1.4 deg off exact pole: dead-on frontal with zero gimbal lock
+/** 북극/남극 정면 정렬 시 짐벌 락(화면 뒤집힘)을 피하면서 체감상 완전 정면으로 보이게 하는 최소 오프셋(~1.4도) */
+const POLE_TILT_RAD = 0.025;
 const tileNormalsCache = new Map<PolyhedronType, THREE.Vector3[]>();
 
+/** 규격별 타일 법선 벡터를 1회만 계산해 캐싱합니다 (타일 탭 시 정면 카메라 방향 계산용). */
 function getTileNormal(type: PolyhedronType, tileIndex: number): THREE.Vector3 {
   let normals = tileNormalsCache.get(type);
   if (!normals) {
@@ -23,8 +25,8 @@ function getTileNormal(type: PolyhedronType, tileIndex: number): THREE.Vector3 {
 }
 
 /**
- * Computes aspect-aware camera distance scaled by the planet's actual radius
- * so 12/32/42/92 planets all fit comfortably (~76% viewport width on portrait mobile).
+ * 화면 가로세로 비율(모바일 세로 / 데스크탑 가로)과 행성 반지름(12/32/42/92면체)을 함께 반영해
+ * 포커스 초기 화면에서 행성 전체가 뷰포트 폭의 약 76% 안에 깔끔하게 들어오도록 카메라 거리를 계산합니다.
  */
 function computeFocusDistance(
   width: number,
@@ -40,11 +42,10 @@ function computeFocusDistance(
 }
 
 /**
- * Computes the exact camera offset direction to view a tile dead-on AND right-side-up.
- * - For non-polar tiles, looking along `worldNormal` with Y-up is automatically upright.
- * - For North Pole (y > 0.97) and South Pole (y < -0.97), offsets slightly along the
- *   tile's exact world-space upright axis (rotated by planet.rotationY) so the image is
- *   dead-on frontal (~1.4 deg tilt) and 0 deg horizontal with zero gimbal flip.
+ * 타일 면을 정면으로 바라보되 이미지가 회전·기울어지지 않고 똑바로(수평 0도) 보이도록 카메라 방향을 계산합니다.
+ * - 일반 타일: 월드 법선 방향을 그대로 사용하면 Y-up 기준으로 자동 수평 정렬됩니다.
+ * - 북극(#01, y > 0.97) / 남극(y < -0.97): 행성의 현재 자전각(`planetRotationY`)만큼 회전된 로컬 +Z 축 방향으로
+ *   `POLE_TILT_RAD`만 살짝 기울여 정면성과 이미지 수평 정렬을 동시에 보장합니다.
  */
 function computeTileCameraDirection(
   worldNormal: THREE.Vector3,

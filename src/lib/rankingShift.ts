@@ -5,11 +5,11 @@ export function isRankedTile(tile?: MovieTile): boolean {
 }
 
 /**
- * Preferred slot allocation order for unranked Archive films:
- * 1) Upper-hemisphere hexagons first (`12..capacity-1`) on 32/42/92 planets
- * 2) South-side non-TOP10 pentagons (`10, 11`)
- * 3) Unused TOP 10 slots from bottom up (`9, 8, ..., 0`) so a 12-face planet
- *    can hold up to 12 unranked films before prompting evolution to 32-face.
+ * 일반 기록(미지정) 영화의 슬롯 배정 우선순위:
+ * 1) 32/42/92면체의 육각형 아카이브 영역(`12..capacity-1`) 우선
+ * 2) 남반구 비-TOP10 오각형(`10, 11`)
+ * 3) 아직 비어 있는 TOP 10 슬롯을 역순(`9, 8, ..., 0`)으로 사용
+ *    → 12면체에서도 TOP 10을 정하지 않고 일반 기록만으로 최대 12편을 저장할 수 있습니다.
  */
 export function getArchiveSlotOrder(capacity: number): number[] {
   const order: number[] = [];
@@ -52,10 +52,10 @@ function asArchiveAt(tile: MovieTile, idx: number): MovieTile {
 }
 
 /**
- * Reorders an existing TOP 10 ranked tile from `fromIndex` (0..9) to `toIndex` (0..9):
- * - Only `rank !== undefined` tiles participate in the TOP 10 domino chain.
- * - Any unranked Archive tile temporarily sitting in a `0..9` slot is treated as
- *   a TOP 10 gap and safely relocated into another empty slot (or the vacated `fromIndex`).
+ * 기존 TOP 10 영화(`fromIndex: 0..9`)를 다른 TOP 10 칸(`toIndex: 0..9`)으로 도미노 이동합니다.
+ * - `rank !== undefined`인 실제 TOP 10 영화만 도미노 밀림 대상에 포함됩니다.
+ * - `0..9` 칸에 임시로 자리 잡은 일반 기록 영화는 TOP 10 빈 칸으로 취급하며,
+ *   덮어쓰지 않고 남은 빈 슬롯(또는 비워진 `fromIndex`)으로 안전하게 재배치합니다.
  */
 export function reorderWithinTop10(
   tiles: Record<number, MovieTile>,
@@ -163,10 +163,10 @@ export interface PlaceIntoTop10Result {
 }
 
 /**
- * Places a new film OR moves an existing Archive/TOP10 film into TOP 10 `toRankIndex` (0..9).
- * - If a brand-new film is added when all `capacity` slots are already occupied, returns `blockedFull: true`.
- * - Relocates any unranked film temporarily sitting in `0..9` to another empty slot (zero overwrites).
- * - If TOP 10 (`toRankIndex..9`) is full of ranked films, safely demotes `#10` to an unranked Archive slot.
+ * 새 영화 등록 또는 기존 일반/TOP 10 영화를 TOP 10 `toRankIndex`(`0..9`)에 배치합니다.
+ * - 행성이 이미 만석(12/12, 32/32 등)인 상태에서 새 영화(`sourceTileIndex === undefined`)를
+ *   추가하려 할 때만 `blockedFull: true`를 반환해 진화 팝업을 띄웁니다.
+ * - `toRankIndex..9`가 모두 TOP 10 영화로 차 있으면 10위 영화를 일반 기록으로 강등해 보존합니다.
  */
 export function placeIntoTop10(
   tiles: Record<number, MovieTile>,
@@ -274,9 +274,9 @@ export function placeIntoTop10(
 }
 
 /**
- * Removes a film from TOP 10 (`rank` -> undefined).
- * Prefers moving it to an empty non-TOP10 slot (12..N-1 or 10..11) if available;
- * if the planet is full (e.g. 12/12), simply clears its `rank` in-place so demotion always works.
+ * TOP 10 영화의 순위를 해제(`rank -> undefined`)해 일반 기록으로 전환합니다.
+ * - `0..9` 바깥에 빈 칸이 있으면 그쪽으로 이동해 3D 상단 골드 칸을 시각적으로 비워 줍니다.
+ * - 행성이 만석(예: 12/12)이면 자리 이동 없이 제자리에서 `rank`만 제거하므로 항상 실패 없이 동작합니다.
  */
 export function demoteTileToArchive(
   tiles: Record<number, MovieTile>,

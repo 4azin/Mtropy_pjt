@@ -12,6 +12,12 @@ import {
 import { getPlanetRadius, planetRegistry } from './planetRegistry';
 import { activePointerIds, longPressBus } from '../hud/gestureBus';
 
+/**
+ * 3D 행성 제스처 판정 임계값:
+ * - 0.6초(600ms) 이상 손가락 고정 → 2D 순위판 전개
+ * - 110ms 이후부터 롱프레스 진행 링 표시 (일반 탭과 시각적 충돌 방지)
+ * - 10px 이상 이동하거나 두 손가락(핀치 줌) 감지 시 즉시 탭/롱프레스 취소
+ */
 const LONG_PRESS_MS = 600;
 const RING_SHOW_DELAY_MS = 110;
 const TAP_MAX_MS = 300;
@@ -23,9 +29,9 @@ interface PlanetMeshProps {
 }
 
 /**
- * Merges polygon border loops into two single LineSegments geometries:
- * - Ranked TOP 10 films (and open TOP 10 crown slots) in champagne gold
- * - Unranked Archive films (including ones temporarily placed in 0..9 on a 12-face planet) in slate
+ * 모든 다각형 타일의 외곽선(borderPoints)을 두 개의 단일 LineSegments 지오메트리로 병합합니다(2 Draw Calls).
+ * - 골드 외곽선: TOP 10 슬롯(0..9) 중 비어 있거나 실제 TOP 10(`rank !== undefined`) 영화가 채워진 칸
+ * - 슬레이트 외곽선: 일반 기록 영화(12면체에서 0..9에 임시 배치된 일반 기록 포함) 및 나머지 아카이브 칸
  */
 function buildMergedBorders(
   tiles: GoldbergTile[],
@@ -80,7 +86,7 @@ export function PlanetMesh({ planet, initialAngle }: PlanetMeshProps) {
     [tiles, planet.tiles]
   );
 
-  // Keep inner core strictly inside the inscribed polygon centers so it never pokes through flat tiles
+  // 내부 흑요석 코어가 평면 다각형 타일 중앙을 뚫고 나오지 않도록 최소 내접 거리 기준으로 반지름을 동적 제한합니다.
   const innerCoreRadius = useMemo(() => {
     const minCenterDist = tiles.reduce(
       (min, t) => Math.min(min, t.center.length()),
@@ -89,7 +95,7 @@ export function PlanetMesh({ planet, initialAngle }: PlanetMeshProps) {
     return minCenterDist * 0.92;
   }, [tiles, planetRadius]);
 
-  // Split into 2 single-draw-call merged meshes (filled atlas mesh + empty slate mesh)
+  // 채워진 타일(단일 아틀라스 메시)과 빈 타일(정점 컬러 메시)을 각각 1 Draw Call로 병합합니다.
   const { filledMerged, emptyMerged } = useMemo(() => {
     const filledList: GoldbergTile[] = [];
     const emptyList: GoldbergTile[] = [];
@@ -109,7 +115,7 @@ export function PlanetMesh({ planet, initialAngle }: PlanetMeshProps) {
     };
   }, [tiles, planet.tiles, atlasGrid]);
 
-  // LOD Texture Atlas: 512px in distant SOLAR_SYSTEM, crisp 2048px when focused
+  // LOD 텍스처 아틀라스: 원거리 태양계 뷰에서는 512px로 메모리 절감, 포커스 시 2048px로 선명하게 전환
   const atlasSize: 512 | 2048 = isFocusedForLod ? 2048 : 512;
 
   const atlasHandle = useMemo(() => {
@@ -223,6 +229,12 @@ export function PlanetMesh({ planet, initialAngle }: PlanetMeshProps) {
     }
   });
 
+  /**
+   * 3D 타일 포인터 다운 제스처 상태 머신:
+   * - Orbit/CameraControls 회전·핀치 줌과 충돌하지 않도록 `activePointerIds` 및 이동 거리(10px)를 감시합니다.
+   * - 짧은 탭(<300ms): 태양계에서는 행성 포커스, 포커스 상태에서는 해당 타일 정면 회전 + 프리뷰 표시.
+   * - 롱프레스(>=600ms): 햅틱 피드백과 함께 2D 순위판(UNFOLD_2D)으로 전환.
+   */
   const handleTilePointerDown = (e: ThreeEvent<PointerEvent>, tileIndex: number) => {
     const native = e.nativeEvent;
     if (native.pointerType === 'mouse' && native.button !== 0) return;
