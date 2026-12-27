@@ -94,6 +94,11 @@ export interface EvolutionPrompt {
   reason: 'ALL_FILLED' | 'ARCHIVE_FULL';
   /** Optional movie waiting to be saved right after evolving */
   pendingArchiveMovie?: NewMoviePayload;
+  /** Optional TOP 10 movie waiting to be placed right after evolving */
+  pendingTop10Movie?: {
+    movie: NewMoviePayload;
+    toRankIndex: number;
+  };
 }
 
 interface CineStoreState {
@@ -240,17 +245,15 @@ function getDefaultCurrentPlanetId(planets: Planet[]): string | null {
   );
 }
 
-function buildAllFilledPrompt(planet: Planet): EvolutionPrompt | null {
-  const filled = Object.keys(planet.tiles).length;
-  if (filled < planet.polyhedronType) return null;
-  const nextTier = getNextPolyhedronTier(planet.polyhedronType);
-  if (!nextTier) return null;
-  return {
-    planetId: planet.id,
-    fromType: planet.polyhedronType,
-    toType: nextTier,
-    reason: 'ALL_FILLED',
-  };
+function getJustCompletedHint(
+  prevCount: number,
+  nextCount: number,
+  capacity: PolyhedronType
+): string | null {
+  if (prevCount >= capacity || nextCount < capacity) return null;
+  const nextTier = getNextPolyhedronTier(capacity);
+  if (!nextTier) return `${capacity}칸을 모두 채웠습니다!`;
+  return `${capacity}칸 완성! 다음 영화 기록 시 ${nextTier}면체로 진화할 수 있어요`;
 }
 
 export const useCineStore = create<CineStoreState>((set, get) => {
@@ -483,6 +486,7 @@ export const useCineStore = create<CineStoreState>((set, get) => {
         review: movie.review,
       };
 
+      const prevCount = Object.keys(target.tiles).length;
       const prevPlanets = state.planets;
       const nextTiles = { ...target.tiles, [slot]: newTile };
       const updatedTarget: Planet = { ...target, tiles: nextTiles };
@@ -491,7 +495,11 @@ export const useCineStore = create<CineStoreState>((set, get) => {
       );
       saveStoredPlanets(nextPlanets);
 
-      const maybePrompt = buildAllFilledPrompt(updatedTarget);
+      const completedHint = getJustCompletedHint(
+        prevCount,
+        Object.keys(nextTiles).length,
+        target.polyhedronType
+      );
 
       set({
         planets: nextPlanets,
@@ -504,8 +512,9 @@ export const useCineStore = create<CineStoreState>((set, get) => {
           tileIndex: slot,
           seq: ++focusSeq,
         },
-        evolutionPrompt: maybePrompt,
-        toastMessage: `'${newTile.title}' 기록됨 · 감상 수정이나 TOP 10 이동은 언제든 가능`,
+        toastMessage:
+          completedHint ??
+          `'${newTile.title}' 기록됨 · 감상 수정이나 TOP 10 이동은 언제든 가능`,
       });
 
       syncPlanetTilesInBackground(planetId, nextTiles, prevPlanets);
@@ -553,6 +562,10 @@ export const useCineStore = create<CineStoreState>((set, get) => {
                 fromType: target.polyhedronType,
                 toType: nextTier,
                 reason: 'ALL_FILLED',
+                pendingTop10Movie: {
+                  movie,
+                  toRankIndex: tileIndex,
+                },
               },
             });
           } else {
@@ -568,13 +581,18 @@ export const useCineStore = create<CineStoreState>((set, get) => {
         nextTiles = { ...target.tiles, [tileIndex]: draftTile };
       }
 
+      const prevCount = Object.keys(target.tiles).length;
       const updatedTarget: Planet = { ...target, tiles: nextTiles };
       const nextPlanets = prevPlanets.map((p) =>
         p.id === planetId ? updatedTarget : p
       );
       saveStoredPlanets(nextPlanets);
 
-      const maybePrompt = buildAllFilledPrompt(updatedTarget);
+      const completedHint = getJustCompletedHint(
+        prevCount,
+        Object.keys(nextTiles).length,
+        target.polyhedronType
+      );
       const savedTile = nextTiles[tileIndex] ?? draftTile;
 
       set((prev) => ({
@@ -585,10 +603,11 @@ export const useCineStore = create<CineStoreState>((set, get) => {
           prev.viewMode === 'PLANET_FOCUS'
             ? { planetId, tileIndex, seq: ++focusSeq }
             : prev.tileFocusRequest,
-        evolutionPrompt: maybePrompt,
-        toastMessage: isTop10
-          ? `TOP 10 #${tileIndex + 1}위에 '${savedTile.title}' 등록됨`
-          : `'${savedTile.title}' 일반 기록에 저장됨`,
+        toastMessage:
+          completedHint ??
+          (isTop10
+            ? `TOP 10 #${tileIndex + 1}위에 '${savedTile.title}' 등록됨`
+            : `'${savedTile.title}' 일반 기록에 저장됨`),
       }));
 
       syncPlanetTilesInBackground(planetId, nextTiles, prevPlanets);
@@ -673,6 +692,21 @@ export const useCineStore = create<CineStoreState>((set, get) => {
               fromType: target.polyhedronType,
               toType: nextTier,
               reason: 'ALL_FILLED',
+              pendingTop10Movie:
+                pending.sourceTileIndex === undefined
+                  ? {
+                      movie: {
+                        tmdbId: pending.movie.tmdbId,
+                        title: pending.movie.title,
+                        imageUrl: pending.movie.imageUrl,
+                        backdropUrl: pending.movie.backdropUrl,
+                        imageCrop: pending.movie.imageCrop,
+                        rating: pending.movie.rating,
+                        review: pending.movie.review,
+                      },
+                      toRankIndex,
+                    }
+                  : undefined,
             },
           });
         } else {
@@ -691,6 +725,7 @@ export const useCineStore = create<CineStoreState>((set, get) => {
         message = `'${pending.movie.title}' → #${toRankIndex + 1}위 (뒤 순위 ${result.shiftedCount}편 자동 밀림)`;
       }
 
+      const prevCount = Object.keys(target.tiles).length;
       const prevPlanets = state.planets;
       const updatedTarget: Planet = { ...target, tiles: result.nextTiles };
       const nextPlanets = prevPlanets.map((p) =>
@@ -698,13 +733,19 @@ export const useCineStore = create<CineStoreState>((set, get) => {
       );
       saveStoredPlanets(nextPlanets);
 
-      const maybePrompt = buildAllFilledPrompt(updatedTarget);
+      const completedHint =
+        pending.sourceTileIndex === undefined
+          ? getJustCompletedHint(
+              prevCount,
+              Object.keys(result.nextTiles).length,
+              target.polyhedronType
+            )
+          : null;
 
       set({
         planets: nextPlanets,
         pendingPlacement: null,
-        evolutionPrompt: maybePrompt,
-        toastMessage: message,
+        toastMessage: completedHint ?? message,
       });
 
       syncPlanetTilesInBackground(target.id, result.nextTiles, prevPlanets);
@@ -946,6 +987,12 @@ export const useCineStore = create<CineStoreState>((set, get) => {
       await get().upgradePlanetPolyhedron(prompt.planetId, prompt.toType);
       if (prompt.pendingArchiveMovie) {
         get().recordMovieAsArchive(prompt.planetId, prompt.pendingArchiveMovie);
+      } else if (prompt.pendingTop10Movie) {
+        get().recordMovieToSlot(
+          prompt.planetId,
+          prompt.pendingTop10Movie.toRankIndex,
+          prompt.pendingTop10Movie.movie
+        );
       }
     },
 

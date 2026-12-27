@@ -1,5 +1,5 @@
 import { useDraggable, useDroppable } from '@dnd-kit/core';
-import { Plus } from 'lucide-react';
+import { Plus, Trophy } from 'lucide-react';
 import { TOP_RANK_LIMIT, type MovieTile, type UnfoldInteractionMode } from '../../types/cinema';
 import { getCssCropStyle } from '../../lib/textureCache';
 
@@ -13,6 +13,7 @@ interface HexTileProps {
   placementTargetMode?: boolean;
   disableDrag?: boolean;
   forceUnranked?: boolean;
+  showTop10Badge?: boolean;
   onTap: (tileIndex: number) => void;
 }
 
@@ -33,6 +34,7 @@ export function HexTileVisual({
   isOverlay = false,
   isDetachedStage = false,
   forceUnranked = false,
+  showTop10Badge = false,
 }: {
   tileIndex: number;
   movie?: MovieTile;
@@ -45,12 +47,17 @@ export function HexTileVisual({
   isOverlay?: boolean;
   isDetachedStage?: boolean;
   forceUnranked?: boolean;
+  showTop10Badge?: boolean;
 }) {
   const isRankedSlot = !forceUnranked && tileIndex >= 0 && tileIndex < TOP_RANK_LIMIT;
   const rankLabel = isRankedSlot ? String(tileIndex + 1).padStart(2, '0') : null;
 
-  let strokeColor = isRankedSlot ? 'rgba(212, 175, 55, 0.72)' : 'rgba(71, 85, 105, 0.65)';
-  let strokeWidth = isRankedSlot ? 1.4 : 1.1;
+  let strokeColor = isRankedSlot
+    ? showTop10Badge && movie
+      ? 'rgba(212, 175, 55, 0.92)'
+      : 'rgba(212, 175, 55, 0.72)'
+    : 'rgba(71, 85, 105, 0.65)';
+  let strokeWidth = isRankedSlot ? (showTop10Badge && movie ? 1.9 : 1.4) : 1.1;
   let strokeDasharray: string | undefined;
 
   if (!movie && highlightEmptyGold && isRankedSlot) {
@@ -87,7 +94,9 @@ export function HexTileVisual({
           ? 'scale-110 drop-shadow-[0_14px_24px_rgba(0,0,0,0.8)]'
           : isDetachedStage
             ? 'drop-shadow-[0_10px_20px_rgba(212,175,55,0.22)]'
-            : ''
+            : showTop10Badge && movie && isRankedSlot
+              ? 'drop-shadow-[0_0_10px_rgba(212,175,55,0.22)]'
+              : ''
       }`}
     >
       {/* Clipped Hex Content */}
@@ -112,9 +121,16 @@ export function HexTileVisual({
               <div className="pointer-events-none absolute inset-0 bg-[#d4af37]/25" />
             )}
             {rankLabel && !isDetachedStage && (
-              <span className="pointer-events-none absolute bottom-[12%] left-1/2 -translate-x-1/2 font-mono text-[10px] font-semibold tracking-wider text-[#f3dca2]">
-                {rankLabel}
-              </span>
+              showTop10Badge ? (
+                <span className="pointer-events-none absolute bottom-[12%] left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-[#d4af37]/75 bg-[#05070d]/90 px-1.5 py-[1px] font-mono text-[9px] font-semibold tracking-wider text-[#f3dca2] shadow-sm">
+                  <Trophy className="h-2.5 w-2.5 shrink-0 text-[#d4af37]" />
+                  <span>{rankLabel}</span>
+                </span>
+              ) : (
+                <span className="pointer-events-none absolute bottom-[12%] left-1/2 -translate-x-1/2 font-mono text-[10px] font-semibold tracking-wider text-[#f3dca2]">
+                  {rankLabel}
+                </span>
+              )
             )}
             {isDetachedStage && (
               <span className="pointer-events-none absolute bottom-[12%] left-1/2 -translate-x-1/2 font-mono text-[9px] font-semibold tracking-widest text-[#f3dca2]">
@@ -185,6 +201,7 @@ export function HexTile({
   placementTargetMode = false,
   disableDrag = false,
   forceUnranked = false,
+  showTop10Badge = false,
   onTap,
 }: HexTileProps) {
   const isRankedSlot = !forceUnranked && tileIndex >= 0 && tileIndex < TOP_RANK_LIMIT;
@@ -264,6 +281,7 @@ export function HexTile({
         highlightEmptyGold={highlightEmptyGold}
         placementTargetMode={placementTargetMode}
         forceUnranked={forceUnranked}
+        showTop10Badge={showTop10Badge}
       />
     </button>
   );

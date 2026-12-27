@@ -450,7 +450,9 @@ export function UnfoldOverlay() {
                   </>
                 ) : (
                   <span className="text-[#f3dca2]/90">
-                    TOP 10 순위 편집 · 꾹 눌러 드래그하거나 두 칸을 탭해 이동
+                    {rankingLayout === 'TOP10_TRIANGLE'
+                      ? 'TOP 10 순위 편집 · 꾹 눌러 드래그하거나 두 칸을 탭해 이동'
+                      : '전체 기록 편집 · 영화를 탭하면 TOP 10 순위판에 바로 배치해요'}
                   </span>
                 )}
               </div>
@@ -525,9 +527,7 @@ export function UnfoldOverlay() {
                     <AllGrid
                       planet={planet}
                       mode={unfoldMode}
-                      swapSourceIndex={swapSourceIndex}
-                      onTop10TileTap={handleTop10TileTap}
-                      onArchiveMovieTap={handleArchiveMovieTap}
+                      onMovieTap={handleArchiveMovieTap}
                       onEmptyArchiveTap={handleEmptyArchiveTap}
                     />
                   )}
@@ -536,7 +536,7 @@ export function UnfoldOverlay() {
                     <p className="mt-6 text-center font-mono text-[10px] tracking-wider text-slate-500">
                       {rankingLayout === 'TOP10_TRIANGLE'
                         ? '1탭: 상세 보기 · 타일 꾹 누르기: 순위 편집 & 드래그 이동'
-                        : '일반 기록 타일을 탭해 [TOP 10 순위 타일로 이동]할 수 있어요'}
+                        : '골드 배지는 TOP 10 선정작 · 타일을 탭해 상세 수정·TOP 10 이동'}
                     </p>
                   )}
                 </div>

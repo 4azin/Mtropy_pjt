@@ -91,7 +91,7 @@ export function EvolutionPromptModal() {
                   <span>
                     {evolving
                       ? '진화 중...'
-                      : prompt.pendingArchiveMovie
+                      : prompt.pendingArchiveMovie || prompt.pendingTop10Movie
                         ? `${prompt.toType}면체로 진화하고 바로 기록`
                         : `${prompt.toType}면체로 진화하기 (+${addedSlots}칸)`}
                   </span>
