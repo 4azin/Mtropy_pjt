@@ -13,7 +13,15 @@ import {
   type DragStartEvent,
 } from '@dnd-kit/core';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowLeftRight, Check, MoveUp, Share2, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  Check,
+  HelpCircle,
+  MoveUp,
+  Share2,
+  X,
+} from 'lucide-react';
 import { getPlanetLabel, TOP_RANK_LIMIT, type MovieTile } from '../../types/cinema';
 import { isRankedTile } from '../../lib/rankingShift';
 import { useCineStore } from '../../store/useCineStore';
@@ -86,6 +94,7 @@ export function UnfoldOverlay() {
   const commitPendingPlacement = useCineStore((s) => s.commitPendingPlacement);
   const cancelPendingPlacement = useCineStore((s) => s.cancelPendingPlacement);
   const setExportModalOpen = useCineStore((s) => s.setExportModalOpen);
+  const setActiveTourScreen = useCineStore((s) => s.setActiveTourScreen);
   const setToast = useCineStore((s) => s.setToast);
 
   const [activeDragIndex, setActiveDragIndex] = useState<number | null>(null);
@@ -308,14 +317,26 @@ export function UnfoldOverlay() {
             ) : (
               <>
                 <div className="mx-auto flex max-w-md items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={closeUnfold2D}
-                    className="flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-[#0b101d]/90 px-3 py-1.5 text-xs font-medium text-slate-200 transition active:scale-95"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5 text-slate-400" />
-                    <span>3D 행성으로</span>
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={closeUnfold2D}
+                      className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-700/80 bg-[#0b101d]/90 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition active:scale-95"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5 text-slate-400" />
+                      <span className="hidden sm:inline">3D 행성으로</span>
+                      <span className="sm:hidden">3D</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTourScreen('UNFOLD_2D')}
+                      aria-label="2D 순위판 가이드 보기"
+                      title="2D 순위판 가이드"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-800/90 bg-[#0b101d]/90 text-slate-400 transition hover:border-[#d4af37]/50 hover:text-[#f3dca2] active:scale-95"
+                    >
+                      <HelpCircle className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
 
                   <div className="min-w-0 text-center">
                     <div className="truncate text-xs font-semibold tracking-wide text-slate-100">
@@ -327,10 +348,11 @@ export function UnfoldOverlay() {
                   </div>
 
                   {unfoldMode === 'VIEW' ? (
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       {rankingLayout === 'TOP10_TRIANGLE' && (
                         <button
                           type="button"
+                          data-tour="share-btn"
                           onClick={() => setExportModalOpen(true)}
                           aria-label="TOP 10 이미지 공유"
                           className="flex items-center justify-center rounded-full border border-[#d4af37]/50 bg-[#d4af37]/12 p-1.5 text-[#f3dca2] transition active:scale-95"
@@ -341,8 +363,9 @@ export function UnfoldOverlay() {
                       )}
                       <button
                         type="button"
+                        data-tour="edit-btn"
                         onClick={() => setUnfoldMode('EDIT')}
-                        className="flex items-center gap-1 rounded-full border border-slate-700/80 bg-[#0b101d]/90 px-3 py-1.5 text-xs font-medium text-slate-200 transition active:scale-95"
+                        className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-700/80 bg-[#0b101d]/90 px-3 py-1.5 text-xs font-medium text-slate-200 transition active:scale-95"
                       >
                         <ArrowLeftRight className="h-3.5 w-3.5 text-[#d4af37]" />
                         <span>편집</span>
@@ -352,7 +375,7 @@ export function UnfoldOverlay() {
                     <button
                       type="button"
                       onClick={() => setUnfoldMode('VIEW')}
-                      className="flex items-center gap-1 rounded-full border border-[#d4af37]/70 bg-[#d4af37]/20 px-3.5 py-1.5 text-xs font-semibold text-[#f3dca2] transition active:scale-95"
+                      className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#d4af37]/70 bg-[#d4af37]/20 px-3.5 py-1.5 text-xs font-semibold text-[#f3dca2] transition active:scale-95"
                     >
                       <Check className="h-3.5 w-3.5 text-[#d4af37]" />
                       <span>완료</span>
@@ -362,7 +385,10 @@ export function UnfoldOverlay() {
 
                 {/* Layout Segmented Control: TOP 10 | 전체 기록 */}
                 <div className="mx-auto mt-3 flex max-w-md items-center justify-between gap-2">
-                  <div className="grid w-full grid-cols-2 rounded-full border border-slate-800/90 bg-[#080d18]/90 p-0.5">
+                  <div
+                    data-tour="layout-tabs"
+                    className="grid w-full grid-cols-2 rounded-full border border-slate-800/90 bg-[#080d18]/90 p-0.5"
+                  >
                     <button
                       type="button"
                       onClick={() => setRankingLayout('TOP10_TRIANGLE')}

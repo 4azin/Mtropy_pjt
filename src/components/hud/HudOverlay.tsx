@@ -50,7 +50,7 @@ export function HudOverlay() {
   const setCreatePlanetModalOpen = useCineStore((s) => s.setCreatePlanetModalOpen);
   const setPlanetSettingsOpen = useCineStore((s) => s.setPlanetSettingsOpen);
   const setOrbitSpeedMode = useCineStore((s) => s.setOrbitSpeedMode);
-  const setOnboardingOpen = useCineStore((s) => s.setOnboardingOpen);
+  const setActiveTourScreen = useCineStore((s) => s.setActiveTourScreen);
 
   const selectedPlanet = useMemo(
     () => planets.find((p) => p.id === selectedPlanetId) ?? null,
@@ -106,8 +106,8 @@ export function HudOverlay() {
               </div>
               <button
                 type="button"
-                onClick={() => setOnboardingOpen(true)}
-                aria-label="사용 가이드 보기"
+                onClick={() => setActiveTourScreen('SOLAR_SYSTEM')}
+                aria-label="태양계 사용 가이드 보기"
                 title="사용 가이드 보기"
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-800/90 bg-[#05070d]/75 text-slate-400 backdrop-blur-md transition hover:border-[#d4af37]/50 hover:text-[#f3dca2] active:scale-95"
               >
@@ -119,6 +119,7 @@ export function HudOverlay() {
           {viewMode === 'PLANET_FOCUS' && selectedPlanet && (
             <button
               type="button"
+              data-tour="planet-badge"
               onClick={() => setPlanetSettingsOpen(true)}
               className="flex min-w-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-700/80 bg-[#05070d]/78 px-2.5 py-1.5 backdrop-blur-md transition hover:border-[#d4af37]/50 active:scale-95"
               title="행성 이름 및 규격 설정"
@@ -137,8 +138,20 @@ export function HudOverlay() {
           )}
         </div>
 
-        {/* Top-Right Controls: Orbit Speed (in Solar System) + Account Pill */}
+        {/* Top-Right Controls: Orbit Speed (Solar) or Help (Planet Focus) + Account Pill */}
         <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+          {viewMode === 'PLANET_FOCUS' && (
+            <button
+              type="button"
+              onClick={() => setActiveTourScreen('PLANET_FOCUS')}
+              aria-label="행성 화면 사용 가이드 보기"
+              title="행성 화면 가이드"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-800/90 bg-[#05070d]/75 text-slate-400 backdrop-blur-md transition hover:border-[#d4af37]/50 hover:text-[#f3dca2] active:scale-95"
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+            </button>
+          )}
+
           {viewMode === 'SOLAR_SYSTEM' && (
             <div
               className="flex shrink-0 items-center rounded-full border border-slate-800/90 bg-[#05070d]/80 p-0.5 backdrop-blur-md"
@@ -362,6 +375,7 @@ export function HudOverlay() {
           {viewMode === 'PLANET_FOCUS' && selectedPlanet && (
             <button
               type="button"
+              data-tour="unfold-btn"
               onClick={() => openUnfold2D(selectedPlanet.id)}
               className="flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-[#0b101d]/85 px-4 py-2.5 text-xs font-medium text-slate-100 backdrop-blur-md transition active:scale-95"
             >

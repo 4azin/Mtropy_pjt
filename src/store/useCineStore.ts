@@ -121,7 +121,7 @@ interface CineStoreState {
   createPlanetModalOpen: boolean;
   planetSettingsOpen: boolean;
   evolutionPrompt: EvolutionPrompt | null;
-  onboardingOpen: boolean;
+  activeTourScreen: ViewMode | null;
   detonatingPlanet: {
     id: string;
     label: string;
@@ -173,7 +173,7 @@ interface CineStoreState {
   setAuthModalOpen: (open: boolean) => void;
   setCreatePlanetModalOpen: (open: boolean) => void;
   setPlanetSettingsOpen: (open: boolean) => void;
-  setOnboardingOpen: (open: boolean) => void;
+  setActiveTourScreen: (screen: ViewMode | null) => void;
   dismissEvolutionPrompt: () => void;
   confirmEvolutionPrompt: () => Promise<void>;
   signInWithOAuth: (provider: 'google' | 'kakao') => Promise<void>;
@@ -347,7 +347,7 @@ export const useCineStore = create<CineStoreState>((set, get) => {
     createPlanetModalOpen: false,
     planetSettingsOpen: false,
     evolutionPrompt: null,
-    onboardingOpen: false,
+    activeTourScreen: null,
     detonatingPlanet: null,
     orbitSpeedMode: '1X',
 
@@ -929,7 +929,7 @@ export const useCineStore = create<CineStoreState>((set, get) => {
     setAuthModalOpen: (open) => set({ authModalOpen: open }),
     setCreatePlanetModalOpen: (open) => set({ createPlanetModalOpen: open }),
     setPlanetSettingsOpen: (open) => set({ planetSettingsOpen: open }),
-    setOnboardingOpen: (open) => set({ onboardingOpen: open }),
+    setActiveTourScreen: (screen) => set({ activeTourScreen: screen }),
     dismissEvolutionPrompt: () => set({ evolutionPrompt: null }),
 
     confirmEvolutionPrompt: async () => {
