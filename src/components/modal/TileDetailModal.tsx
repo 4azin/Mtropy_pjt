@@ -211,7 +211,7 @@ export function TileDetailModal() {
                         <span>TMDB 스틸컷·포스터 불러오는 중...</span>
                       </div>
                     ) : imageCandidates.length > 0 ? (
-                      <div className="flex gap-2 overflow-x-auto pb-1">
+                      <div className="no-scrollbar flex gap-2 overflow-x-auto py-0.5">
                         {imageCandidates.map((img) => {
                           const active = imageUrl === img.tileUrl;
                           return (

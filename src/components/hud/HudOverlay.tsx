@@ -399,7 +399,7 @@ export function HudOverlay() {
         <nav
           data-tour="timeline-bar"
           aria-label="연도 타임라인"
-          className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-slate-800/90 bg-[#05070d]/85 p-1 backdrop-blur-md"
+          className="no-scrollbar pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-slate-800/90 bg-[#05070d]/85 p-1 backdrop-blur-md"
         >
           {planets.map((planet) => {
             const isSelected = selectedPlanetId === planet.id;
