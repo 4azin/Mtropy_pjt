@@ -204,6 +204,7 @@ export function SolarScene() {
 
       <Canvas
         key={canvasEpoch}
+        frameloop={viewMode === 'UNFOLD_2D' ? 'demand' : 'always'}
         dpr={[1, 2]}
         camera={{ position: [0, 19, 31], fov: 44, near: 0.1, far: 300 }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
