@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { SolarScene } from './components/canvas/SolarScene';
 import { HudOverlay } from './components/hud/HudOverlay';
 import { LongPressRing } from './components/hud/LongPressRing';
@@ -96,6 +97,7 @@ export function App() {
         {showPlanetSettings && <PlanetSettingsModal />}
         {showEvolution && <EvolutionPromptModal />}
       </Suspense>
+      <Analytics />
     </div>
   );
 }
