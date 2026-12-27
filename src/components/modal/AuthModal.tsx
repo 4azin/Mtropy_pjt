@@ -202,10 +202,14 @@ export function AuthModal() {
 
                   <button
                     type="button"
-                    onClick={() => void signInWithOAuth('kakao')}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FEE500] py-2.5 text-xs font-semibold text-[#191919] transition active:scale-[0.98]"
+                    disabled
+                    aria-disabled="true"
+                    className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#FEE500]/45 py-2.5 text-xs font-semibold text-[#191919]/75"
                   >
                     <span>카카오로 계속하기</span>
+                    <span className="rounded-full bg-[#191919]/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wider text-[#191919]/80">
+                      준비 중
+                    </span>
                   </button>
 
                   {/* Divider */}
