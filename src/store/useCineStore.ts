@@ -177,7 +177,14 @@ interface CineStoreState {
   dismissEvolutionPrompt: () => void;
   confirmEvolutionPrompt: () => Promise<void>;
   signInWithOAuth: (provider: 'google' | 'kakao') => Promise<void>;
-  signInWithEmailOtp: (email: string) => Promise<{ ok: boolean; error?: string }>;
+  signInWithEmailPassword: (
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  signUpWithEmailPassword: (
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; needsEmailConfirmation?: boolean; error?: string }>;
   signOut: () => Promise<void>;
   createNewPlanet: (
     input: CreatePlanetInput
@@ -960,23 +967,94 @@ export const useCineStore = create<CineStoreState>((set, get) => {
       }
     },
 
-    signInWithEmailOtp: async (email) => {
+    signInWithEmailPassword: async (email, password) => {
       if (!supabase) {
         return {
           ok: false,
           error: '.env.local에 Supabase URL/Key가 설정되어 있지 않습니다.',
         };
       }
-      const { error } = await supabase.auth.signInWithOtp({
+      const { error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
+        password,
+      });
+      if (error) {
+        const msg = error.message.toLowerCase();
+        if (msg.includes('invalid login credentials')) {
+          return {
+            ok: false,
+            error: '이메일 또는 비밀번호가 올바르지 않습니다.',
+          };
+        }
+        if (msg.includes('email not confirmed')) {
+          return {
+            ok: false,
+            error: '이메일 인증이 필요합니다. 메일함을 확인해 주세요.',
+          };
+        }
+        return { ok: false, error: error.message };
+      }
+      set({ authModalOpen: false });
+      return { ok: true };
+    },
+
+    signUpWithEmailPassword: async (email, password) => {
+      if (!supabase) {
+        return {
+          ok: false,
+          error: '.env.local에 Supabase URL/Key가 설정되어 있지 않습니다.',
+        };
+      }
+      if (password.length < 6) {
+        return {
+          ok: false,
+          error: '비밀번호는 6자 이상으로 입력해 주세요.',
+        };
+      }
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
         options: {
           emailRedirectTo: window.location.origin,
         },
       });
       if (error) {
+        const msg = error.message.toLowerCase();
+        if (msg.includes('already registered')) {
+          return {
+            ok: false,
+            error: '이미 가입된 이메일입니다. 로그인 탭을 이용해 주세요.',
+          };
+        }
+        if (msg.includes('password')) {
+          return {
+            ok: false,
+            error: '비밀번호는 6자 이상으로 입력해 주세요.',
+          };
+        }
+        if (msg.includes('rate limit')) {
+          return {
+            ok: false,
+            error:
+              '인증 메일 발송 한도에 도달했습니다. Supabase Email 설정에서 Confirm email을 끄면 메일 발송 없이 바로 가입됩니다.',
+          };
+        }
         return { ok: false, error: error.message };
       }
-      return { ok: true };
+
+      // Supabase returns empty identities when email already exists (with enumeration protection)
+      if (data.user && data.user.identities && data.user.identities.length === 0) {
+        return {
+          ok: false,
+          error: '이미 가입된 이메일입니다. 로그인 탭을 이용해 주세요.',
+        };
+      }
+
+      if (data.session) {
+        set({ authModalOpen: false });
+        return { ok: true, needsEmailConfirmation: false };
+      }
+      return { ok: true, needsEmailConfirmation: true };
     },
 
     signOut: async () => {
